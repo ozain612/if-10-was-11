@@ -20,6 +20,12 @@ function ratDiv(a, b) { if (b.n === 0n) throw new Error("Division by zero"); ret
 function ratNeg(a) { return rat(-a.n, a.d); }
 function ratEq(a, b) { return a.n === b.n && a.d === b.d; }
 function ratIsInt(a) { return a.d === 1n; }
+function decimalRepeats(a) {
+  let d = a.d;
+  while (d % 2n === 0n) d /= 2n;
+  while (d % 5n === 0n) d /= 5n;
+  return d !== 1n;
+}
 
 function parseDecimalString(input) {
   const s = String(input).trim();
@@ -122,8 +128,7 @@ function formatDecimal(r, maxFrac) {
   const digits = [];
   const seen = new Map();
   while (rem !== 0n && digits.length < maxFrac + 5) {
-    if (seen.has(rem.toString())) break;
-    seen.set(rem.toString(), digits.length);
+    if (!seen.has(rem.toString())) seen.set(rem.toString(), digits.length);
     rem *= 10n;
     digits.push(String(rem / d));
     rem = rem % d;
@@ -225,7 +230,7 @@ function calculate(input) {
 
 const api = {
   TEN_SYMBOL, TEN_VALUE, MINUS,
-  rat, ratAdd, ratSub, ratMul, ratDiv, ratNeg, ratEq, ratIsInt,
+  rat, ratAdd, ratSub, ratMul, ratDiv, ratNeg, ratEq, ratIsInt, decimalRepeats,
   parseDecimalString, parseBase11String,
   intToBase11, formatBase11, formatDecimal,
   toBase11, toDecimal, tokenizeExpression, calculate,

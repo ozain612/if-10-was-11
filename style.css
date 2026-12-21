@@ -132,6 +132,19 @@ thead th { top: 0; }
 tbody th { left: 0; }
 td .num, th .num { width: 100%; }
 
+.tool-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 1rem; }
+.tool-card label, .calculator label { display: block; font-weight: 700; margin-bottom: .4rem; }
+.tool-card input, .calculator input { width: 100%; min-height: 48px; padding: .6rem .8rem; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums; }
+.tool-output { margin: .9rem 0 0; font-size: 1.15rem; }
+.b11-value { color: var(--accent); font-weight: 750; font-variant-numeric: tabular-nums; }
+.error { min-height: 1.5rem; color: var(--accent); font-weight: 650; }
+.calculator { max-width: 420px; }
+.keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; margin-top: .7rem; }
+.keypad button { min-height: 48px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); cursor: pointer; font-weight: 700; }
+.keypad button:hover { border-color: var(--accent); }
+.keypad .key-wide { grid-column: span 2; }
+.calc-result-line { margin: 1rem 0 .2rem; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.calc-dec { color: var(--muted); font-size: .85rem; }
 .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 1rem; }
 .card { padding: 1.2rem; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); box-shadow: var(--shadow); }
 .card h3 { margin: 0 0 .7rem; font-size: 1.2rem; }

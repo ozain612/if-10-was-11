@@ -101,6 +101,34 @@ test("every value matches reference and flags", () => {
   }
 });
 
+group("Section 5: runtime vs precomputed");
+test("converter reproduces every data.js base 11 string", () => {
+  for (const [key, entry] of Object.entries(data.values)) assert.equal(runtimeValue(entry), entry.b11, key);
+});
+test("decimal side reproduces every data.js decimal source", () => {
+  for (const [key, entry] of Object.entries(data.values)) {
+    const value = entry.ratio ? core.rat(BigInt(entry.ratio[0]), BigInt(entry.ratio[1])) : core.parseDecimalString(entry.dec);
+    if (entry.ratio) {
+      const digits = entry.dec.split(".")[1].length;
+      assert.equal(core.formatDecimal(value, digits), entry.dec, key);
+    } else {
+      assert.equal(core.formatDecimal(value, 60), entry.dec, key);
+    }
+  }
+});
+
+group("Section 6: calculator");
+function calc(expression) { return core.formatBase11(core.calculate(expression)).text; }
+test("precedence: 2 + 3 \u00d7 4", () => assert.equal(calc("2+3\u00d74"), "13"));
+test("parentheses: (v + 1) \u00d7 v", () => assert.equal(calc("(v+1)\u00d7v"), "v0"));
+test("v + 1 = 10", () => assert.equal(calc("v+1"), "10"));
+test("10 \u00d7 10 = 100", () => assert.equal(calc("10\u00d710"), "100"));
+test("v \u00d7 v = 91", () => assert.equal(calc("v\u00d7v"), "91"));
+test("negative result", () => assert.equal(calc("-v+1"), "\u22129"));
+test("division gives repeating result", () => assert.equal(calc("1\u00f73"), "0.37373737\u2026"));
+test("division by zero is a clear error", () => assert.throws(() => core.calculate("1\u00f70"), /zero/i));
+test("invalid characters rejected", () => assert.throws(() => core.calculate("1+abc"), /unexpected/i));
+
 group("Section 8: HTML consistency");
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 test("data-dec / data-b11 pairs match reference", () => {

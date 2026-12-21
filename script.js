@@ -4,7 +4,8 @@
   const switchLabel = document.getElementById("switch-label");
   const badge = document.getElementById("mode-badge");
   const note = document.getElementById("reveal-note");
-  const TEN = (globalThis.Base11 && globalThis.Base11.TEN_SYMBOL) || "v";
+  const core = globalThis.Base11;
+  const TEN = (core && core.TEN_SYMBOL) || "v";
   const names = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
   const nums = Array.from(document.querySelectorAll(".num, .b11-static[data-dec][data-b11]"));
 
@@ -103,6 +104,76 @@
     });
   });
 
+  const decInput = document.getElementById("conv-dec");
+  const b11Input = document.getElementById("conv-b11");
+  const decOutput = document.getElementById("conv-dec-value");
+  const b11Output = document.getElementById("conv-b11-value");
+  const convError = document.getElementById("conv-error");
+
+  function decimalText(value, repeats) { return core.formatDecimal(value, 12) + (repeats ? "\u2026" : ""); }
+  function updateConverter(source) {
+    if (!convError) return;
+    convError.textContent = "";
+    const raw = source === "dec" ? decInput.value.trim() : b11Input.value.trim();
+    if (!raw) { decOutput.textContent = ""; b11Output.textContent = ""; return; }
+    try {
+      const value = source === "dec" ? core.parseDecimalString(raw) : core.parseBase11String(raw);
+      const formatted = core.toBase11(value);
+      decOutput.textContent = decimalText(value, core.decimalRepeats(value));
+      b11Output.textContent = formatted.text;
+    } catch (error) {
+      decOutput.textContent = "";
+      b11Output.textContent = "";
+      convError.textContent = error.message;
+    }
+  }
+  if (decInput) decInput.addEventListener("input", function () { updateConverter("dec"); });
+  if (b11Input) b11Input.addEventListener("input", function () { updateConverter("b11"); });
+  updateConverter("dec");
+
+  const calcInput = document.getElementById("calc-expression");
+  const calcError = document.getElementById("calc-error");
+  const calcResult = document.getElementById("calc-result");
+  const calcApprox = document.getElementById("calc-approx");
+  const calcDec = document.getElementById("calc-result-dec");
+
+  function calculateAndShow() {
+    if (!calcInput || !calcResult) return;
+    try {
+      const value = core.calculate(calcInput.value);
+      const formatted = core.formatBase11(value);
+      const dec = decimalText(value, core.decimalRepeats(value));
+      calcResult.dataset.dec = dec;
+      calcResult.dataset.decDisplay = dec;
+      calcResult.dataset.b11 = formatted.text;
+      calcResult.dataset.approx = String(!!formatted.approx);
+      calcResult.dataset.repeating = String(!!formatted.repeating);
+      calcResult.dataset.note = formatted.repeating ? "These digits repeat forever." : (formatted.approx ? "Truncated, never rounded." : "");
+      calcResult.querySelector(".value").textContent = formatted.text;
+      if (calcApprox) calcApprox.textContent = formatted.approx ? "\u2248" : "";
+      if (calcDec) calcDec.textContent = "(" + dec + " in decimal)";
+      if (calcError) calcError.textContent = "";
+      renderAll(false);
+    } catch (error) {
+      if (calcError) calcError.textContent = error.message;
+    }
+  }
+  if (calcInput) {
+    calcInput.addEventListener("keydown", function (event) { if (event.key === "Enter") calculateAndShow(); });
+    calcInput.addEventListener("input", function () { if (calcError) calcError.textContent = ""; });
+  }
+  document.querySelectorAll(".keypad button").forEach(function (button) {
+    button.addEventListener("click", function () {
+      const key = button.dataset.key;
+      if (key === "clear") { calcInput.value = ""; if (calcError) calcError.textContent = ""; calcInput.focus(); return; }
+      if (key === "backspace") { calcInput.value = calcInput.value.slice(0, -1); calcInput.focus(); return; }
+      if (key === "=") { calculateAndShow(); return; }
+      calcInput.value += key;
+      calcInput.focus();
+    });
+  });
+  calculateAndShow();
+
   syncHash();
-  window.Base11UI = { setMode: setMode, renderAll: renderAll };
+  window.Base11UI = { setMode: setMode, renderAll: renderAll, calculateAndShow: calculateAndShow, updateConverter: updateConverter };
 })();

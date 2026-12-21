@@ -133,7 +133,7 @@
       </article>
       <article class="card equation-card">
         <h3>Area of a circle</h3>
-        <p class="equation-main">A = π × <button class="num" type="button" data-dec="3" data-b11="3" data-dec-display="3"><span class="value">3</span><sub>11</sub></button>² ≈ <button class="num" type="button" data-dec="28.2743338823081391461637904495155259577745245943759" data-b11="26.30215823" data-dec-display="28.2743338823081391461637904495155259577745245943759" data-approx="true"><span class="value">28.2743338823081391461637904495155259577745245943759</span><sub>11</sub></button></p>
+        <p class="equation-main">A = π × <button class="num" type="button" data-dec="3" data-b11="3" data-dec-display="3"><span class="value">3</span><sub>11</sub></button>² ≈ <button class="num" type="button" data-dec="28.27433388230813914616379044951552595777452459437595238" data-b11="26.30215823" data-dec-display="28.27433388230813914616379044951552595777452459437595238" data-approx="true"><span class="value">28.27433388230813914616379044951552595777452459437595238</span><sub>11</sub></button></p>
         <div class="equation-compare">
           <div><span class="tag">Decimal</span><code>π × 3² ≈ 28.27433388</code></div>
           <div><span class="tag">Base 11</span><code class="b11-static">3.16150702 × 3² ≈ 26.30215823<sub>11</sub></code></div>
@@ -142,7 +142,7 @@
       </article>
       <article class="card equation-card">
         <h3>Euler's identity</h3>
-        <p class="equation-main">e^(i<button class="num" type="button" data-dec="3.14159265358979323846264338327950288419716939937510" data-b11="3.16150702" data-dec-display="3.14159265358979323846264338327950288419716939937510" data-approx="true"><span class="value">3.14159265358979323846264338327950288419716939937510</span><sub>11</sub></button>) + <button class="num" type="button" data-dec="1" data-b11="1" data-dec-display="1"><span class="value">1</span><sub>11</sub></button> = <button class="num" type="button" data-dec="0" data-b11="0" data-dec-display="0"><span class="value">0</span><sub>11</sub></button></p>
+        <p class="equation-main">e^(i<button class="num" type="button" data-dec="3.14159265358979323846264338327950288419716939937510582" data-b11="3.16150702" data-dec-display="3.14159265358979323846264338327950288419716939937510582" data-approx="true"><span class="value">3.14159265358979323846264338327950288419716939937510582</span><sub>11</sub></button>) + <button class="num" type="button" data-dec="1" data-b11="1" data-dec-display="1"><span class="value">1</span><sub>11</sub></button> = <button class="num" type="button" data-dec="0" data-b11="0" data-dec-display="0"><span class="value">0</span><sub>11</sub></button></p>
         <div class="equation-compare">
           <div><span class="tag">Decimal</span><code>e^(iπ) + 1 = 0, where e ≈ 2.71828182 and π ≈ 3.14159265</code></div>
           <div><span class="tag">Base 11</span><code class="b11-static">e^(iπ) + 1 = 0, where e ≈ 2.79v04008 and π ≈ 3.16150702<sub>11</sub></code></div>
@@ -176,7 +176,7 @@
       </article>
       <article class="card constant-card">
         <div class="symbol">π</div>
-        <div class="constant-value"><span class="approx-mark" aria-hidden="true">≈</span><button class="num" type="button" data-dec="3.14159265358979323846264338327950288419716939937510" data-b11="3.16150702" data-dec-display="3.14159265…" data-approx="true"><span class="value">3.14159265…</span><sub>11</sub></button></div>
+        <div class="constant-value"><span class="approx-mark" aria-hidden="true">≈</span><button class="num" type="button" data-dec="3.14159265358979323846264338327950288419716939937510582" data-b11="3.16150702" data-dec-display="3.14159265…" data-approx="true"><span class="value">3.14159265…</span><sub>11</sub></button></div>
         <div class="constant-label">Pi</div>
         <div class="constant-unit"></div>
       </article>
@@ -219,6 +219,55 @@
           </ul>
           <p class="card-note">The … means the digits repeat forever in base eleven. Tap a number to check its other form.</p>
         </article>
+      </div>
+    </section>
+
+    <section id="converter" aria-labelledby="converter-title">
+      <h2 id="converter-title">Change the language, not the number</h2>
+      <p class="section-intro">Type on either side. Integers and fractions are exact; non-ending digits are truncated, never rounded.</p>
+      <div class="tool-grid">
+        <div class="card tool-card">
+          <label for="conv-dec">Decimal</label>
+          <input id="conv-dec" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="10">
+          <p class="tool-output">Base 11: <output><span id="conv-b11-value" class="b11-value">v</span><sub>11</sub></output></p>
+        </div>
+        <div class="card tool-card">
+          <label for="conv-b11">Base 11</label>
+          <input id="conv-b11" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="v">
+          <p class="tool-output">Decimal: <output id="conv-dec-value">10</output></p>
+        </div>
+      </div>
+      <p id="conv-error" class="error" role="alert" aria-live="polite"></p>
+    </section>
+
+    <section id="calculator" aria-labelledby="calculator-title">
+      <h2 id="calculator-title">Arithmetic still works</h2>
+      <p class="section-intro">Use the keys or type. v means ten, so v + 1 is 10.</p>
+      <div class="calculator">
+        <label for="calc-expression">Expression</label>
+        <input id="calc-expression" type="text" autocomplete="off" spellcheck="false" value="v+1">
+        <div class="keypad">
+          <button type="button" data-key="7">7</button>
+          <button type="button" data-key="8">8</button>
+          <button type="button" data-key="9">9</button>
+          <button type="button" data-key="+">+</button>
+          <button type="button" data-key="4">4</button>
+          <button type="button" data-key="5">5</button>
+          <button type="button" data-key="6">6</button>
+          <button type="button" data-key="−">−</button>
+          <button type="button" data-key="1">1</button>
+          <button type="button" data-key="2">2</button>
+          <button type="button" data-key="3">3</button>
+          <button type="button" data-key="×">×</button>
+          <button type="button" data-key="0">0</button>
+          <button type="button" data-key="v">v</button>
+          <button type="button" data-key="÷">÷</button>
+          <button type="button" data-key="=">=</button>
+          <button type="button" data-key="clear" class="key-wide">Clear</button>
+          <button type="button" data-key="backspace" class="key-wide">Backspace</button>
+        </div>
+        <p class="calc-result-line">= <span id="calc-approx" class="approx-mark" aria-hidden="true"></span><span id="calc-result" class="b11-static" data-dec="11" data-b11="10"><span class="value">10</span><sub>11</sub></span> <span id="calc-result-dec" class="calc-dec">(11 in decimal)</span></p>
+        <p id="calc-error" class="error" role="alert" aria-live="polite"></p>
       </div>
     </section>
 

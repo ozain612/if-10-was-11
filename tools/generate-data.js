@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const c = require("../core.js");
 
-const PI = "3.14159265358979323846264338327950288419716939937510";
+const PI = "3.14159265358979323846264338327950288419716939937510582";
 const E = "2.71828182845904523536028747135266249775724709369995";
 const PHI = "1.61803398874989484820458683436563811772030917980576";
 const SQRT2 = "1.41421356237309504880168872420969807856967187537695";
@@ -24,7 +24,7 @@ function value(dec, opts) {
     ratio = dec.ratio.map(String);
   } else {
     rational = typeof dec === "string" ? c.parseDecimalString(dec) : dec;
-    decSource = typeof dec === "string" ? dec : c.formatDecimal(rational, 50);
+    decSource = c.formatDecimal(rational, 60);
   }
   const formatted = c.formatBase11(rational, opts);
   const out = { dec: decSource, b11: formatted.text };

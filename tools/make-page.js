@@ -158,6 +158,40 @@ ${constants}
       </div>
     </section>
 
+    <section id="converter" aria-labelledby="converter-title">
+      <h2 id="converter-title">Change the language, not the number</h2>
+      <p class="section-intro">Type on either side. Integers and fractions are exact; non-ending digits are truncated, never rounded.</p>
+      <div class="tool-grid">
+        <div class="card tool-card">
+          <label for="conv-dec">Decimal</label>
+          <input id="conv-dec" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="10">
+          <p class="tool-output">Base 11: <output><span id="conv-b11-value" class="b11-value">v</span><sub>11</sub></output></p>
+        </div>
+        <div class="card tool-card">
+          <label for="conv-b11">Base 11</label>
+          <input id="conv-b11" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="v">
+          <p class="tool-output">Decimal: <output id="conv-dec-value">10</output></p>
+        </div>
+      </div>
+      <p id="conv-error" class="error" role="alert" aria-live="polite"></p>
+    </section>
+
+    <section id="calculator" aria-labelledby="calculator-title">
+      <h2 id="calculator-title">Arithmetic still works</h2>
+      <p class="section-intro">Use the keys or type. ${c.TEN_SYMBOL} means ten, so ${c.TEN_SYMBOL} + 1 is 10.</p>
+      <div class="calculator">
+        <label for="calc-expression">Expression</label>
+        <input id="calc-expression" type="text" autocomplete="off" spellcheck="false" value="${c.TEN_SYMBOL}+1">
+        <div class="keypad">
+          ${["7","8","9","+","4","5","6","\u2212","1","2","3","\u00d7","0",c.TEN_SYMBOL,"\u00f7","="].map(function (k) { return '<button type="button" data-key="' + k + '">' + k + '</button>'; }).join("\n          ")}
+          <button type="button" data-key="clear" class="key-wide">Clear</button>
+          <button type="button" data-key="backspace" class="key-wide">Backspace</button>
+        </div>
+        <p class="calc-result-line">= <span id="calc-approx" class="approx-mark" aria-hidden="true"></span><span id="calc-result" class="b11-static" data-dec="11" data-b11="10"><span class="value">10</span><sub>11</sub></span> <span id="calc-result-dec" class="calc-dec">(11 in decimal)</span></p>
+        <p id="calc-error" class="error" role="alert" aria-live="polite"></p>
+      </div>
+    </section>
+
     <section id="why" aria-labelledby="why-title">
       <h2 id="why-title">Why this matters</h2>
       <p class="section-intro">We live inside a standard humans invented. Even when it is easy to see that the standard is arbitrary, it is surprisingly hard to think in a different one. Base eleven makes the habit visible: the facts stay put, the notation moves, and suddenly &ldquo;10&rdquo; feels less inevitable.</p>

@@ -17,6 +17,7 @@
 - Equation cards show a switching main line plus fixed decimal/base-11 comparison panels: this keeps the required side-by-side view while the global switch still rewrites the main numbers.
 - Calculator implements an explicit recursive-descent parser over rational values (no eval): smallest safe way to get precedence, parentheses, `v`, negatives and clear division-by-zero errors.
 - `tools/make-page.js` emits static HTML for the count grid and multiplication table during development; it is not used by the site at runtime, so opening `index.html` still needs no build step.
+- Converter decimal output is truncated to 12 digits with `…` when the denominator has factors other than 2 and 5; base-11 output always uses the tested 8-digit formatter. No floating point is used.
 - Browser verification via Playwright is best-effort: if no browser is installed or install fails, fallback is static checks and honest reporting.
 - OG image generation via SVG source first; convert to PNG with any available tool; if none, SVG remains and REPORT explains.
 - Deploy: Vercel default `*.vercel.app` domain only; custom domain deferred. If CLI not logged in, do not ask; write DEPLOY.md with exact steps.
