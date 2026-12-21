@@ -1,0 +1,11 @@
+﻿{
+  "name": "if-10-was-11",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A playful page about base 11.",
+  "scripts": {
+    "test": "node tests/run.js",
+    "generate": "node tools/generate-data.js"
+  },
+  "license": "MIT"
+}
