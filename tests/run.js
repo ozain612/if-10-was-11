@@ -151,5 +151,19 @@ test("all images have alt", () => {
   for (const img of imgs) assert.match(img, /\balt=/, img);
 });
 
+group("Section 9: forbidden APIs");
+test("site files use no floating-point conversion APIs", () => {
+  const forbidden = [
+    ["toString(11)", /\.toString\(\s*11\s*\)/],
+    ["parseFloat", /\bparseFloat\s*\(/],
+    ["parseInt with radix 11", /\bparseInt\s*\([^)]*\b11\b/],
+    ["Math.", /\bMath\./],
+  ];
+  for (const file of ["core.js", "script.js", "data.js"]) {
+    const content = fs.readFileSync(path.join(__dirname, "..", file), "utf8");
+    for (const [label, pattern] of forbidden) assert.doesNotMatch(content, pattern, file + " contains " + label);
+  }
+});
+
 console.log("\n" + pass + " passed, " + fail + " failed");
 if (fail) { console.log("\nFailures:\n" + failures.join("\n")); process.exit(1); }
