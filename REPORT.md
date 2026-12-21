@@ -21,7 +21,7 @@ Check by hand in the morning:
 - Playwright Chromium browser check (`tools/browser-check.js`, run via `npx -p playwright`): passed. It checked 375x812 viewport with no horizontal page scroll, switch click and both hash states, tap reveal with Escape close, converter `0.1 -> 0.11111111…`, calculator `v+1 -> 10`, no external network requests, screenshots, WCAG AA contrast in light and dark themes, and reduced-motion CSS.
 - Screenshots written to `docs/mobile-decimal.png`, `docs/mobile-base11.png`, `docs/desktop.png`.
 - `og.png` is 1200x630, rendered from `tools/og.html` with Playwright Chromium. It contains no external resources.
-- Vercel production URL returned HTTP 200 and the page title after the final redeploy (checked with `curl`).
+- Vercel production URL returned HTTP 200 after the final redeploy (checked with `curl`), containing `title=If 10 Was 11`, `og:url=https://if-10-was-11.vercel.app` and `og:image=https://if-10-was-11.vercel.app/og.png`. `og.png` itself returned HTTP 200.
 - GitHub repo exists at `ozain612/if-10-was-11`; `main` was pushed after every milestone.
 - Vercel connected the GitHub repo automatically during deploy, so future pushes auto-deploy.
 - Opening `index.html` from disk was exercised through Playwright via a `file://` URL; all requests were local `file:` URLs.
@@ -127,4 +127,5 @@ A stranger should understand the point within a minute: the hero asks the questi
 - `f3463e6` M4: global switch, converter and calculator
 - `9f19285` M5: polish, meta tags, OG image and browser verification
 - `49122f5` remove `package.json` BOM so Vercel could deploy
-- Final docs/production-URL commit: see `git log --oneline -1`
+- `84517db` M6: ship docs and production URL
+- Final report verification commit: see `git log --oneline -1`
