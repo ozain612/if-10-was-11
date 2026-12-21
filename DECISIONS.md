@@ -23,4 +23,7 @@
 - Browser verification via Playwright is best-effort: if no browser is installed or install fails, fallback is static checks and honest reporting.
 - OG image generation via SVG source first; convert to PNG with any available tool; if none, SVG remains and REPORT explains.
 - Deploy: Vercel default `*.vercel.app` domain only; custom domain deferred. If CLI not logged in, do not ask; write DEPLOY.md with exact steps.
-- GitHub repo creation: attempt with `gh` after first milestone; if unavailable/unauthenticated, write exact commands in DEPLOY.md and say so in REPORT.
+- GitHub repo creation succeeded as `ozain612/if-10-was-11`; `main` was pushed after every milestone.
+- Vercel deployment succeeded at `https://if-10-was-11.vercel.app`; the first attempt failed only because the local folder name had spaces, so the project was created with `--name if-10-was-11`.
+- Vercel connected the GitHub repo automatically during deployment; no separate `vercel git connect` command was needed.
+- Demo GIF skipped: no GIF encoder (`ffmpeg`) is installed. Screenshots were generated with Playwright instead and are in `docs/`.
