@@ -64,6 +64,7 @@ function parseBase11String(input) {
 }
 
 function intToBase11(n) {
+  n = BigInt(n);
   let x = absBig(n);
   if (x === 0n) return "0";
   let out = "";

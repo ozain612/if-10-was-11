@@ -14,6 +14,7 @@
 - Converter accepts ASCII `-` and Unicode minus on input; display always uses Unicode minus.
 - Full-precision irrational constants in `data.js` use the guide's decimal strings; no JS Math functions are used to compute displayed values.
 - Calculator will implement an explicit recursive-descent parser over rational values (no eval): smallest safe way to get precedence, parentheses, `v`, negatives and clear division-by-zero errors.
+- `tools/make-page.js` emits static HTML for the count grid and multiplication table during development; it is not used by the site at runtime, so opening `index.html` still needs no build step.
 - Browser verification via Playwright is best-effort: if no browser is installed or install fails, fallback is static checks and honest reporting.
 - OG image generation via SVG source first; convert to PNG with any available tool; if none, SVG remains and REPORT explains.
 - Deploy: Vercel default `*.vercel.app` domain only; custom domain deferred. If CLI not logged in, do not ask; write DEPLOY.md with exact steps.

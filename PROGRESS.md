@@ -1,7 +1,7 @@
 ﻿# Progress
 
 - [x] M1: conversion core, tests sections 1/2/7, repo setup
-- [ ] M2: counting page, multiplication table, styling, ambiguity system
+- [x] M2: counting page, multiplication table, styling, ambiguity system
 - [ ] M3: equations, constants, fun facts, data generator, tests 3/4/8
 - [ ] M4: global switch/hash, hero demo, converter/calculator, tests 5/6
 - [ ] M5: polish, accessibility, meta, OG image, responsive/browser checks, test 9
