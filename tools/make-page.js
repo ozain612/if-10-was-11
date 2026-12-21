@@ -1,24 +1,69 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const c = require("../core.js");
+const data = require("../data.js");
 
-function num(dec) {
-  const b11 = c.intToBase11(BigInt(dec));
-  return '<button class="num" type="button" data-dec="' + dec + '" data-b11="' + b11 + '"><span class="value">' + dec + '</span><sub>11</sub></button>';
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); }
+function num(dec, b11, display) {
+  const attrs = 'class="num" type="button" data-dec="' + esc(dec) + '" data-b11="' + esc(b11) + '" data-dec-display="' + esc(display || dec) + '"';
+  return '<button ' + attrs + '><span class="value">' + esc(display || dec) + '</span><sub>11</sub></button>';
 }
+function numKey(key, display) {
+  const v = data.values[key];
+  let attrs = 'class="num" type="button" data-dec="' + esc(v.dec) + '" data-b11="' + esc(v.b11) + '" data-dec-display="' + esc(display || v.dec) + '"';
+  if (v.approx) attrs += ' data-approx="true"';
+  if (v.ratio) attrs += ' data-ratio="' + esc(v.ratio.join("/")) + '"';
+  if (v.repeating) attrs += ' data-repeating="true" data-note="These digits repeat forever."';
+  return '<button ' + attrs + '><span class="value">' + esc(display || v.dec) + '</span><sub>11</sub></button>';
+}
+function plainNum(dec) { return num(dec, c.intToBase11(BigInt(dec)), String(dec)); }
 function staticB11(dec) {
   const b11 = c.intToBase11(BigInt(dec));
-  return '<span class="num b11-static" data-dec="' + dec + '" data-b11="' + b11 + '"><span class="value">' + b11 + '</span><sub>11</sub></span>';
+  return '<span class="b11-static" data-dec="' + dec + '" data-b11="' + b11 + '"><span class="value">' + b11 + '</span><sub>11</sub></span>';
 }
-const counts = Array.from({ length: 25 }, (_, i) => num(i)).join("\n      ");
+function approx() { return '<span class="approx-mark" aria-hidden="true">\u2248</span>'; }
+
+const counts = Array.from({ length: 25 }, (_, i) => plainNum(i)).join("\n      ");
 let table = "";
 for (let a = 1; a <= 10; a++) {
-  table += "      <tr><th scope=\"row\">" + num(a) + "</th>";
-  for (let b = 1; b <= 10; b++) table += "<td>" + num(a * b) + "</td>";
+  table += "      <tr><th scope=\"row\">" + plainNum(a) + "</th>";
+  for (let b = 1; b <= 10; b++) table += "<td>" + plainNum(a * b) + "</td>";
   table += "</tr>\n";
 }
-const headers = Array.from({ length: 10 }, (_, i) => "<th scope=\"col\">" + num(i + 1) + "</th>").join("");
+const headers = Array.from({ length: 10 }, (_, i) => "<th scope=\"col\">" + plainNum(i + 1) + "</th>").join("");
 
+const equations = data.equations.map(function (eq) {
+  const parts = eq.parts.map(function (p) { return p.t === "num" ? numKey(p.k) : esc(p.s); }).join("");
+  return `      <article class="card equation-card">
+        <h3>${esc(eq.title)}</h3>
+        <p class="equation-main">${parts}</p>
+        <div class="equation-compare">
+          <div><span class="tag">Decimal</span><code>${esc(eq.compareDec)}</code></div>
+          <div><span class="tag">Base 11</span><code class="b11-static">${esc(eq.compareB11)}<sub>11</sub></code></div>
+        </div>
+        <p class="card-note">${esc(eq.note)}</p>
+      </article>`;
+}).join("\n");
+
+const constants = data.constants.map(function (con) {
+  const display = con.displayDec || data.values[con.key].dec;
+  return `      <article class="card constant-card">
+        <div class="symbol">${esc(con.symbol)}</div>
+        <div class="constant-value">${con.approx ? approx() : ""}${numKey(con.key, display)}</div>
+        <div class="constant-label">${esc(con.label)}</div>
+        <div class="constant-unit">${esc(con.unit || "")}</div>
+      </article>`;
+}).join("\n");
+
+const fractionItems = [
+  { label: "one tenth", key: "tenth", display: "0.1" },
+  { label: "one eleventh", key: "eleventh", display: "0.09090909\u2026" },
+  { label: "one third", key: "third", display: "0.33333333\u2026" },
+].map(function (item) {
+  return `<li>${item.label} is ${numKey(item.key, item.display)}</li>`;
+}).join("\n        ");
+
+const mantissa = data.values.gMantissa;
 const html = `<!doctype html>
 <html lang="en" data-mode="decimal">
 <head>
@@ -47,7 +92,7 @@ const html = `<!doctype html>
       <p class="kicker">A tiny change to a giant habit</p>
       <h1 id="hero-title">What if <span class="brand-mark">10</span> was eleven?</h1>
       <p>Flip the switch. Arithmetic stays exactly the same; only the way we write numbers changes. The little 11 means <em>base eleven</em>, written in ordinary decimal.</p>
-      <p class="hero-demo">I have <span class="num" data-dec="10" data-b11="${c.TEN_SYMBOL}"><span class="value">10</span><sub>11</sub></span> apples. <span class="demo-note">This is the only sentence whose words change with the switch.</span></p>
+      <p class="hero-demo">I have ${num("10", c.TEN_SYMBOL, "10")} apples. <span class="demo-note">This is the only sentence whose words change with the switch.</span></p>
       <p class="hero-note"><strong>Try it:</strong> tap any number to see its other form. Escape closes it.</p>
     </section>
 
@@ -77,10 +122,56 @@ ${table}          </tbody>
         </table>
       </div>
     </section>
+
+    <section id="equations" aria-labelledby="equations-title">
+      <h2 id="equations-title">The same laws, different digits</h2>
+      <p class="section-intro">Each formula below is shown in both systems. Flip the switch and the main line changes language; the comparison stays put so you can check it.</p>
+      <div class="card-grid">
+${equations}
+      </div>
+    </section>
+
+    <section id="constants" aria-labelledby="constants-title">
+      <h2 id="constants-title">Constants, still constants</h2>
+      <p class="section-intro">These values did not move. Their digits did. Truncated, never rounded.</p>
+      <div class="card-grid constants-grid">
+${constants}
+      </div>
+      <p id="reveal-note-constants" class="reveal-note" aria-live="polite"></p>
+    </section>
+
+    <section id="facts" aria-labelledby="facts-title">
+      <h2 id="facts-title">Two small surprises</h2>
+      <div class="card-grid">
+        <article class="card fact-card">
+          <h3>Scientific notation uses powers of eleven</h3>
+          <p>Newton's constant is ${esc(data.constants.find(function (x) { return x.id === "G"; }).displayDec)}. Written in base eleven it is about ${approx()}${numKey("gMantissa", "1.73114153")}<sub>11</sub> \u00d7 11<sup>\u2212${staticB11(10)}</sup>.</p>
+          <p class="card-note">The exponent counts factors of eleven, not ten. It is written \u2212${c.TEN_SYMBOL} because the exponent itself uses base-eleven digits.</p>
+        </article>
+        <article class="card fact-card">
+          <h3>Fractions repeat differently</h3>
+          <ul class="fraction-list">
+        ${fractionItems}
+          </ul>
+          <p class="card-note">The \u2026 means the digits repeat forever in base eleven. Tap a number to check its other form.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="why" aria-labelledby="why-title">
+      <h2 id="why-title">Why this matters</h2>
+      <p class="section-intro">We live inside a standard humans invented. Even when it is easy to see that the standard is arbitrary, it is surprisingly hard to think in a different one. Base eleven makes the habit visible: the facts stay put, the notation moves, and suddenly &ldquo;10&rdquo; feels less inevitable.</p>
+    </section>
+
+    <section id="about" aria-labelledby="about-title">
+      <h2 id="about-title">About</h2>
+      <p class="section-intro">Base 11 (&ldquo;undecimal&rdquo;) already exists as a mathematical idea. This project is a playful take on making people feel how arbitrary our number system is. No tracking, no libraries, no network calls; just exact arithmetic in your browser.</p>
+    </section>
   </div>
 </main>
-<footer class="page footer"><p>Base 11 (&ldquo;undecimal&rdquo;) already exists as a mathematical idea. This is a playful take on how arbitrary our number system feels.</p></footer>
+<footer class="page footer"><p>Built for curious people, students and puzzle lovers. MIT licensed.</p></footer>
 <script src="core.js"></script>
+<script src="data.js"></script>
 <script src="script.js"></script>
 </body>
 </html>

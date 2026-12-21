@@ -132,6 +132,25 @@ thead th { top: 0; }
 tbody th { left: 0; }
 td .num, th .num { width: 100%; }
 
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 1rem; }
+.card { padding: 1.2rem; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); box-shadow: var(--shadow); }
+.card h3 { margin: 0 0 .7rem; font-size: 1.2rem; }
+.card-note { color: var(--muted); font-size: .92rem; margin: .8rem 0 0; }
+.equation-main { font-size: clamp(1.2rem, 3vw, 1.7rem); font-variant-numeric: tabular-nums; margin: 0 0 1rem; overflow-wrap: anywhere; }
+.equation-compare { display: grid; gap: .5rem; }
+.equation-compare > div { display: grid; gap: .2rem; padding: .6rem; border-radius: 10px; background: color-mix(in srgb, var(--bg) 70%, var(--panel)); }
+.equation-compare code { font-size: .86rem; overflow-wrap: anywhere; }
+.tag { color: var(--muted); font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.constants-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+.constant-card { display: grid; gap: .15rem; }
+.symbol { color: var(--accent); font-size: 1.5rem; font-weight: 750; }
+.constant-value { display: flex; align-items: center; gap: .25rem; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.approx-mark { color: var(--accent); font-weight: 800; }
+.constant-label { font-weight: 650; }
+.constant-unit { color: var(--muted); font-size: .78rem; }
+.fact-card p, .fraction-list { margin-top: 0; }
+.fraction-list { padding-left: 1.2rem; }
+.fraction-list li { margin: .35rem 0; }
 .reveal-note { min-height: 1.5rem; color: var(--muted); font-size: .9rem; }
 .footer { padding: 2rem 0 3rem; color: var(--muted); font-size: .92rem; }
 .noscript { margin: 1rem auto; padding: 1rem; max-width: 60ch; border: 1px solid var(--accent); border-radius: 12px; }

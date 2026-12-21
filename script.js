@@ -6,7 +6,7 @@
   const note = document.getElementById("reveal-note");
   const TEN = (globalThis.Base11 && globalThis.Base11.TEN_SYMBOL) || "v";
   const names = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
-  const nums = Array.from(document.querySelectorAll(".num, .b11-static"));
+  const nums = Array.from(document.querySelectorAll(".num, .b11-static[data-dec][data-b11]"));
 
   function mode() { return root.dataset.mode === "base11" ? "base11" : "decimal"; }
 
@@ -16,7 +16,11 @@
     return inBase11 ? "base11" : "decimal";
   }
 
-  function labelFor(value, target) {
+  function displayFor(el, target) {
+    return target === "base11" ? el.dataset.b11 : (el.dataset.decDisplay || el.dataset.dec);
+  }
+
+  function labelFor(value, target, el) {
     const clean = String(value).replace(/,/g, "");
     const spoken = Array.from(clean, function (ch) {
       if (ch === "-" || ch === "\u2212") return "minus";
@@ -24,11 +28,13 @@
       const idx = ch === TEN || ch === TEN.toUpperCase() ? 10 : Number(ch);
       return Number.isInteger(idx) ? names[idx] : ch;
     });
-    return spoken.join(", ") + ", " + (target === "base11" ? "base eleven" : "decimal");
+    const prefix = el && el.dataset.approx === "true" && target === "base11" ? "approximately, " : "";
+    return prefix + spoken.join(", ") + ", " + (target === "base11" ? "base eleven" : "decimal");
   }
 
   function render(el, animate) {
-    const value = el.dataset[revealTarget(el)];
+    const target = revealTarget(el);
+    const value = displayFor(el, target);
     const valueEl = el.querySelector(".value");
     if (!valueEl) return;
     if (animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -37,7 +43,7 @@
       el.classList.add("swap");
     }
     valueEl.textContent = value;
-    el.setAttribute("aria-label", labelFor(value, revealTarget(el)));
+    el.setAttribute("aria-label", labelFor(value, target, el));
     if (el.dataset.note) el.title = el.dataset.revealed === "true" ? el.dataset.note : el.dataset.note;
   }
 

@@ -105,7 +105,7 @@ function formatBase11(r, opts) {
   if (rem === 0n && digits.length <= maxFrac) {
     return { text: sign + intToBase11(intPart) + "." + display, approx: false, repeating: false, exact: true };
   }
-  if (repeating && !forceApprox && !forceRepeat) {
+  if (!forceApprox && (forceRepeat || (repeating && !forceRepeat))) {
     return { text: sign + intToBase11(intPart) + "." + display + "\u2026", approx: false, repeating: true, exact: false, repeatAt };
   }
   return { text: sign + intToBase11(intPart) + "." + display, approx: true, repeating, exact: false };
@@ -131,9 +131,9 @@ function formatDecimal(r, maxFrac) {
   return sign + intPart.toString() + "." + digits.slice(0, maxFrac).join("");
 }
 
-function toBase11(input) {
+function toBase11(input, opts) {
   const r = typeof input === "object" && input && "n" in input ? input : parseDecimalString(String(input));
-  return formatBase11(r);
+  return formatBase11(r, opts);
 }
 
 function toDecimal(input) {
@@ -141,12 +141,94 @@ function toDecimal(input) {
   return formatDecimal(r);
 }
 
+function tokenizeExpression(input) {
+  const s = String(input).replace(/\u00a0/g, " ").trim();
+  if (!s) throw new Error("Enter an expression");
+  const tokens = [];
+  let i = 0;
+  while (i < s.length) {
+    const ch = s[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    if (/[0-9vV.]/.test(ch)) {
+      let j = i;
+      let dot = false;
+      while (j < s.length && /[0-9vV.]/.test(s[j])) {
+        if (s[j] === ".") {
+          if (dot) throw new Error("Only one point is allowed in a number");
+          dot = true;
+        }
+        j++;
+      }
+      tokens.push({ type: "num", value: parseBase11String(s.slice(i, j)) });
+      i = j;
+      continue;
+    }
+    if ("+-−×÷*/()".includes(ch)) {
+      const op = ch === "\u2212" ? "-" : (ch === "\u00d7" || ch === "*" ? "\u00d7" : (ch === "\u00f7" || ch === "/" ? "\u00f7" : ch));
+      tokens.push({ type: "op", value: op });
+      i++;
+      continue;
+    }
+    throw new Error("Unexpected character \u201c" + ch + "\u201d");
+  }
+  return tokens;
+}
+
+function calculate(input) {
+  const tokens = tokenizeExpression(input);
+  let pos = 0;
+  const peek = function () { return tokens[pos]; };
+  function primary() {
+    const t = peek();
+    if (!t) throw new Error("Expression is incomplete");
+    if (t.type === "num") { pos++; return t.value; }
+    if (t.value === "(") {
+      pos++;
+      const inner = expression();
+      if (!peek() || peek().value !== ")") throw new Error("Missing closing parenthesis");
+      pos++;
+      return inner;
+    }
+    throw new Error("Expected a number");
+  }
+  function unary() {
+    const t = peek();
+    if (t && t.type === "op" && (t.value === "-" || t.value === "+")) {
+      pos++;
+      const value = unary();
+      return t.value === "-" ? ratNeg(value) : value;
+    }
+    return primary();
+  }
+  function term() {
+    let value = unary();
+    while (peek() && peek().type === "op" && (peek().value === "\u00d7" || peek().value === "\u00f7")) {
+      const op = tokens[pos++].value;
+      const next = unary();
+      value = op === "\u00d7" ? ratMul(value, next) : ratDiv(value, next);
+    }
+    return value;
+  }
+  function expression() {
+    let value = term();
+    while (peek() && peek().type === "op" && (peek().value === "+" || peek().value === "-")) {
+      const op = tokens[pos++].value;
+      const next = term();
+      value = op === "+" ? ratAdd(value, next) : ratSub(value, next);
+    }
+    return value;
+  }
+  const result = expression();
+  if (pos !== tokens.length) throw new Error("Unexpected character at the end");
+  return result;
+}
+
 const api = {
   TEN_SYMBOL, TEN_VALUE, MINUS,
   rat, ratAdd, ratSub, ratMul, ratDiv, ratNeg, ratEq, ratIsInt,
   parseDecimalString, parseBase11String,
   intToBase11, formatBase11, formatDecimal,
-  toBase11, toDecimal,
+  toBase11, toDecimal, tokenizeExpression, calculate,
 };
 
 if (typeof module !== "undefined" && module.exports) module.exports = api;

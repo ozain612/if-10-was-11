@@ -13,7 +13,9 @@
 - Irrationals are displayed as truncated approximations with `≈`; repeating rationals get `…` with a tap/hover note. This follows the display rules literally.
 - Converter accepts ASCII `-` and Unicode minus on input; display always uses Unicode minus.
 - Full-precision irrational constants in `data.js` use the guide's decimal strings; no JS Math functions are used to compute displayed values.
-- Calculator will implement an explicit recursive-descent parser over rational values (no eval): smallest safe way to get precedence, parentheses, `v`, negatives and clear division-by-zero errors.
+- `data.js` entries for one third and one eleventh carry exact ratios (`1/3`, `1/11`) alongside high-precision decimal display strings, because a truncated decimal cannot represent them exactly. Tests use the ratio; the page displays the decimal form in decimal mode.
+- Equation cards show a switching main line plus fixed decimal/base-11 comparison panels: this keeps the required side-by-side view while the global switch still rewrites the main numbers.
+- Calculator implements an explicit recursive-descent parser over rational values (no eval): smallest safe way to get precedence, parentheses, `v`, negatives and clear division-by-zero errors.
 - `tools/make-page.js` emits static HTML for the count grid and multiplication table during development; it is not used by the site at runtime, so opening `index.html` still needs no build step.
 - Browser verification via Playwright is best-effort: if no browser is installed or install fails, fallback is static checks and honest reporting.
 - OG image generation via SVG source first; convert to PNG with any available tool; if none, SVG remains and REPORT explains.

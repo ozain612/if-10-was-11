@@ -1,5 +1,8 @@
 ﻿const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const core = require("../core.js");
+const data = require("../data.js");
 const ref = require("./reference.js");
 
 let pass = 0, fail = 0;
@@ -9,6 +12,15 @@ function group(name) { console.log("\n== " + name + " =="); }
 function b11(n) { return core.intToBase11(BigInt(n)); }
 function r(s) { return core.parseDecimalString(s); }
 function fmt(s, o) { return core.formatBase11(r(s), o).text; }
+function sourceFor(entry) { return entry.ratio || entry.dec; }
+function expectedFor(entry) {
+  return ref.decToB11(sourceFor(entry), { approx: !!entry.approx, repeating: !!entry.repeating, maxFrac: entry.maxFrac || 8 }).text;
+}
+function runtimeValue(entry) {
+  const value = entry.ratio ? core.rat(BigInt(entry.ratio[0]), BigInt(entry.ratio[1])) : entry.dec;
+  const opts = { approx: !!entry.approx, repeating: !!entry.repeating, maxFrac: entry.maxFrac || 8 };
+  return core.toBase11(value, opts).text;
+}
 
 group("Section 1: round trip");
 test("integers 0..100000", () => {
@@ -59,6 +71,57 @@ test("uppercase V", () => assert.equal(core.parseBase11String("V").n, 10n));
 test("leading/trailing whitespace", () => { assert.ok(core.ratEq(core.parseDecimalString("  1.5  "), core.rat(3n, 2n))); assert.equal(core.parseBase11String("  10  ").n, 11n); });
 test("unicode minus", () => assert.ok(core.ratEq(core.parseDecimalString("\u22121.5"), core.rat(-3n, 2n))));
 test("division by zero", () => assert.throws(() => core.ratDiv(core.rat(1n), core.rat(0n)), /zero/i));
+
+group("Section 3: equation values");
+test("all equation values re-derived by reference", () => {
+  for (const eq of data.equations) {
+    const got = eq.checkKeys.map(function (key) { return data.values[key].b11; });
+    assert.deepEqual(got, eq.b11Numbers, eq.id + " b11 numbers");
+    eq.checkKeys.forEach(function (key) {
+      const entry = data.values[key];
+      assert.equal(expectedFor(entry), entry.b11, eq.id + " / " + key);
+    });
+  }
+});
+test("guide equation checks", () => {
+  assert.deepEqual(["9", "15", "23"], [data.values.pyth9.b11, data.values.pyth16.b11, data.values.pyth25.b11]);
+  assert.equal(data.values.force10.b11, "v");
+  assert.deepEqual(["13", "37", "4", "v"], [data.values.quad14.b11, data.values.quad40.b11, data.values.root4.b11, data.values.root10.b11]);
+});
+
+group("Section 4: data.js integrity");
+test("every value matches reference and flags", () => {
+  for (const [key, entry] of Object.entries(data.values)) {
+    assert.ok(entry.dec, key + " has decimal source");
+    assert.ok(entry.b11, key + " has base 11 string");
+    assert.equal(expectedFor(entry), entry.b11, key);
+    if (entry.approx) assert.equal(!!entry.b11.includes("\u2248"), false, key + " approx flag");
+    if (entry.repeating) assert.equal(entry.b11.endsWith("\u2026"), true, key + " repeat flag");
+    else assert.equal(entry.b11.endsWith("\u2026"), false, key + " no false repeat");
+  }
+});
+
+group("Section 8: HTML consistency");
+const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+test("data-dec / data-b11 pairs match reference", () => {
+  const pairs = Array.from(html.matchAll(/data-dec="([^"]+)" data-b11="([^"]+)"/g));
+  assert.ok(pairs.length > 100, "enough number pairs present");
+  for (const match of pairs) {
+    const tag = html.slice(match.index, html.indexOf(">", match.index) + 1);
+    const ratio = (tag.match(/data-ratio="([^"]+)"/) || [])[1];
+    const opts = { approx: tag.includes('data-approx="true"'), repeating: tag.includes('data-repeating="true"'), maxFrac: 8 };
+    const expected = ref.decToB11(ratio || match[1], opts).text;
+    assert.equal(expected, match[2], match[1] + " -> " + expected);
+  }
+});
+test("no duplicate ids", () => {
+  const ids = Array.from(html.matchAll(/id="([^"]+)"/g), function (m) { return m[1]; });
+  assert.equal(new Set(ids).size, ids.length, "duplicate ids: " + ids.filter(function (id, i) { return ids.indexOf(id) !== i; }).join(", "));
+});
+test("all images have alt", () => {
+  const imgs = Array.from(html.matchAll(/<img\b[^>]*>/gi), function (m) { return m[0]; });
+  for (const img of imgs) assert.match(img, /\balt=/, img);
+});
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 if (fail) { console.log("\nFailures:\n" + failures.join("\n")); process.exit(1); }
