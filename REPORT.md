@@ -137,3 +137,10 @@ A stranger should understand the point within a minute: the hero asks the questi
 - Added automated tests for no external font/script/image URLs and for black-theme contrast pairs.
 - Verified: 
 pm test now passes 49/49, and Playwright browser checks passed at 375px/1280px with no horizontal overflow and confirmed Montserrat font loads.
+## Palette pass (2026-12-22)
+
+- Applied the exact 5-color palette as CSS variables (--black, --prussian-blue, --orange, --alabaster-grey, --white) and remapped UI roles to them.
+- Replaced remaining hardcoded styling colors in CSS/SVG/OG source; regenerated favicon and og.png with the new palette.
+- Added/updated contrast test to print a ratio table and verify required palette text/background pairs meet WCAG AA (4.5:1 normal, 3:1 large/UI).
+- Verified: 
+pm test 49/49 pass; Playwright checks passed at 375px/1280px with no horizontal overflow.

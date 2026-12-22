@@ -188,34 +188,88 @@ test("site files reference no external fonts/scripts/images", () => {
 
 group("Section 11: contrast on black");
 function hexLum(hex) {
-  const h = hex.replace("#", "");
-  const c = [0, 2, 4].map(function (i) { return parseInt(h.slice(i, i + 2), 16) / 255; }).map(function (v) { return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  const h = hex.replace("#", "").trim();
+  const full = h.length === 3 ? h.split("").map(function (c) { return c + c; }).join("") : h;
+  const c = [0, 2, 4].map(function (i) { return parseInt(full.slice(i, i + 2), 16) / 255; }).map(function (v) { return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 }
 function contrast(a, b) {
   const x = hexLum(a), y = hexLum(b);
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
-test("text and UI colors meet WCAG AA on black theme", () => {
-  const pairs = [
-    ["ink on bg", "#f5f5f5", "#000000", 4.5],
-    ["muted on bg", "#bdbdbd", "#000000", 4.5],
-    ["accent on bg", "#ff7a45", "#000000", 4.5],
-    ["ink on panel", "#f5f5f5", "#0b0b0b", 4.5],
-    ["muted on panel", "#bdbdbd", "#0b0b0b", 4.5],
-    ["accent on panel", "#ff7a45", "#0b0b0b", 4.5],
-    ["accent on accent-soft", "#ff7a45", "#241108", 4.5],
-    ["ink on accent-soft", "#f5f5f5", "#241108", 4.5],
-    ["focus on bg", "#8ab4ff", "#000000", 3],
-    ["border on bg", "#6e6e6e", "#000000", 3],
-    ["border on panel", "#6e6e6e", "#0b0b0b", 3],
-    ["ink on compare bg", "#f5f5f5", "#141414", 4.5],
-    ["muted on compare bg", "#bdbdbd", "#141414", 4.5],
-    ["accent on compare bg", "#ff7a45", "#141414", 4.5],
+test("style.css palette and text/background contrast meet WCAG AA", () => {
+  const css = fs.readFileSync(path.join(__dirname, "..", "style.css"), "utf8");
+  const vars = {};
+  const root = css.match(/:root\s*\{([\s\S]*?)\}/);
+  assert.ok(root, "root block missing");
+  for (const m of root[1].matchAll(/--([a-z0-9-]+):\s*(#[0-9a-fA-F]{3,8})/g)) vars[m[1]] = m[2].toLowerCase();
+  const required = ["black", "prussian-blue", "orange", "alabaster-grey", "white"];
+  for (const name of required) assert.ok(vars[name], "missing variable " + name);
+  assert.equal(vars["black"], "#000000");
+  assert.equal(vars["prussian-blue"], "#14213d");
+  assert.equal(vars["orange"], "#fca311");
+  assert.equal(vars["alabaster-grey"], "#e5e5e5");
+  assert.equal(vars["white"], "#ffffff");
+
+  function resolve(value, prop) {
+    if (!value) return null;
+    value = value.trim();
+    const varMatch = value.match(/^var\(--([a-z0-9-]+)\)$/);
+    if (varMatch) return vars[varMatch[1]] || null;
+    const hex = value.match(/^#[0-9a-fA-F]{3,8}$/);
+    if (hex) return hex[0].toLowerCase();
+    if (value === "transparent") return vars["black"];
+    return null;
+  }
+
+  const pairs = [];
+  const ruleRe = /([^{}]+)\{([^{}]+)\}/g;
+  let m;
+  while ((m = ruleRe.exec(css))) {
+    const selector = m[1].trim();
+    if (selector.startsWith("@")) continue;
+    const body = m[2];
+    const color = (body.match(/(?:^|;)\s*color:\s*([^;]+)/m) || [])[1];
+    const bg = (body.match(/(?:^|;)\s*background(?:-color)?:\s*([^;]+)/m) || [])[1];
+    const fg = resolve(color);
+    const bgc = resolve(bg);
+    if (fg && bgc) {
+      const isLarge = /h1|h2|h3|brand-mark|symbol|callout strong|calc-result-line|equation-main|constant-value/.test(selector);
+      const isUI = /border|switch-track|keypad button|\.num|input|badge/.test(selector) && !/color:\s*var/.test("color:" + (color || ""));
+      pairs.push({ selector, fg, bg: bgc, min: isLarge ? 3 : 4.5, kind: isLarge ? "large/UI text" : "normal text" });
+    }
+  }
+
+  // explicit required role pairs from palette mapping
+  const requiredPairs = [
+    ["body text on black", vars["alabaster-grey"], vars["black"], 4.5],
+    ["heading/important on black", vars["white"], vars["black"], 3],
+    ["base-11/orange on black", vars["orange"], vars["black"], 4.5],
+    ["body text on prussian blue", vars["alabaster-grey"], vars["prussian-blue"], 4.5],
+    ["heading on prussian blue", vars["white"], vars["prussian-blue"], 3],
+    ["orange on prussian blue", vars["orange"], vars["prussian-blue"], 4.5],
+    ["black on orange (primary button/badge)", vars["black"], vars["orange"], 4.5],
+    ["orange control border on black", vars["orange"], vars["black"], 3],
+    ["alabaster control border on black", vars["alabaster-grey"], vars["black"], 3],
   ];
-  for (const [name, fg, bg, min] of pairs) assert.ok(contrast(fg, bg) >= min, name + " " + contrast(fg, bg).toFixed(2) + " < " + min);
+
+  console.log("  contrast ratio table:");
+  const seen = new Set();
+  for (const [name, fg, bg, min] of requiredPairs) {
+    const ratio = contrast(fg, bg);
+    console.log("  - " + name + ": " + ratio.toFixed(2) + ":1 (min " + min + ":1)");
+    assert.ok(ratio >= min, name + " " + ratio.toFixed(2) + " < " + min);
+    seen.add(name);
+  }
+  for (const p of pairs) {
+    const key = p.selector + "|" + p.fg + "|" + p.bg;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const ratio = contrast(p.fg, p.bg);
+    console.log("  - " + p.selector + " [" + p.kind + "]: " + ratio.toFixed(2) + ":1 (min " + p.min + ":1)");
+    assert.ok(ratio >= p.min, p.selector + " " + ratio.toFixed(2) + " < " + p.min);
+  }
 });
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 if (fail) { console.log("\nFailures:\n" + failures.join("\n")); process.exit(1); }
-
