@@ -6,3 +6,4 @@
 - [x] M4: global switch/hash, hero demo, converter/calculator, tests 5/6
 - [x] M5: polish, accessibility, meta, OG image, responsive/browser checks, test 9
 - [x] M6: README, deploy, GitHub repo, REPORT
+- [x] Restyle: Montserrat self-hosted, pure black theme, OG/favicon updated, external-URL + contrast tests, redeploy

@@ -58,8 +58,15 @@ function ratio(a, b) {
   const external = requests.filter(function (r) { return !r.startsWith("file:") && !r.startsWith("data:"); });
   assert.deepEqual(external, [], "external requests: " + external.join(", "));
 
+  const fontLoads = requests.filter(function (r) { return /\.woff2($|\?)/i.test(r); });
+  assert.ok(fontLoads.length >= 2, "expected Montserrat woff2 files to load");
+
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.screenshot({ path: path.join(docs, "desktop.png"), fullPage: true });
+  const fontFamily = await page.evaluate(function () { return getComputedStyle(document.body).fontFamily; });
+  assert.match(fontFamily, /Montserrat/i, "body font family should include Montserrat: " + fontFamily);
+  const bodyTabular = await page.evaluate(function () { return getComputedStyle(document.body).fontVariantNumeric; });
+  assert.match(bodyTabular, /tabular-nums/i, "tabular numerals not enabled: " + bodyTabular);
 
   const light = await page.evaluate(function () {
     const b = getComputedStyle(document.body);

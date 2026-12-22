@@ -27,3 +27,6 @@
 - Vercel deployment succeeded at `https://if-10-was-11.vercel.app`; the first attempt failed only because the local folder name had spaces, so the project was created with `--name if-10-was-11`.
 - Vercel connected the GitHub repo automatically during deployment; no separate `vercel git connect` command was needed.
 - Demo GIF skipped: no GIF encoder (`ffmpeg`) is installed. Screenshots were generated with Playwright instead and are in `docs/`.
+- Restyle: Montserrat is self-hosted as latin woff2 files in `fonts/` (weights 400/500/600/700 plus italic 400 only for the existing emphasis text). Fonts were copied from the `@fontsource/montserrat` package as a one-time dev download, not a runtime dependency.
+- Background is pure black (`#000000`) in all modes; light theme and `prefers-color-scheme` switching were removed. UI/text colors were retuned to keep AA contrast on black and preserve the decimal-vs-base-11 distinction (accent color plus subscript, never color alone).
+- The two most-used Montserrat weights are preloaded (400 and 700). Tabular numerals are enabled globally for aligned number grids and calculator output.

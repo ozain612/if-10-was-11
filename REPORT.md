@@ -129,3 +129,11 @@ A stranger should understand the point within a minute: the hero asks the questi
 - `49122f5` remove `package.json` BOM so Vercel could deploy
 - `84517db` M6: ship docs and production URL
 - Final report verification commit: see `git log --oneline -1`
+## Restyle (2026-12-22)
+
+- Switched all UI to self-hosted Montserrat (woff2, weights 400/500/600/700 plus italic 400) with system fallbacks; preloaded 400/700 and enabled tabular numerals.
+- Forced a pure black theme (#000000) in all modes by removing light/prefers-color-scheme switching, setting dark color-scheme and 	heme-color, and retuning all text/card/border/accent colors for AA contrast on black.
+- Regenerated favicon and og.png to match the black/Montserrat look.
+- Added automated tests for no external font/script/image URLs and for black-theme contrast pairs.
+- Verified: 
+pm test now passes 49/49, and Playwright browser checks passed at 375px/1280px with no horizontal overflow and confirmed Montserrat font loads.

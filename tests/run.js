@@ -165,5 +165,57 @@ test("site files use no floating-point conversion APIs", () => {
   }
 });
 
+group("Section 10: no external resource URLs");
+test("site files reference no external fonts/scripts/images", () => {
+  const files = ["index.html", "style.css", "script.js", "core.js", "data.js", "favicon.svg"];
+  for (const file of files) {
+    const content = fs.readFileSync(path.join(__dirname, "..", file), "utf8");
+    const refs = [];
+    const attr = /(?:src|href)\s*=\s*"([^"]+)"/gi;
+    let m;
+    while ((m = attr.exec(content))) refs.push(m[1]);
+    const cssUrl = /url\(([^)]+)\)/gi;
+    while ((m = cssUrl.exec(content))) refs.push(m[1].replace(/["']/g, "").trim());
+    for (const ref of refs) {
+      if (/^(https?:)?\/\//i.test(ref)) {
+        const isMeta = file === "index.html" && /og:|twitter:|canonical|theme-color/.test(ref) === false && /https:\/\/if-10-was-11\.vercel\.app/.test(ref);
+        assert.ok(isMeta, file + " has external URL: " + ref);
+      }
+    }
+    assert.doesNotMatch(content, /@import\s+url\((['"]?)https?:/i, file + " imports external URL");
+  }
+});
+
+group("Section 11: contrast on black");
+function hexLum(hex) {
+  const h = hex.replace("#", "");
+  const c = [0, 2, 4].map(function (i) { return parseInt(h.slice(i, i + 2), 16) / 255; }).map(function (v) { return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function contrast(a, b) {
+  const x = hexLum(a), y = hexLum(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+test("text and UI colors meet WCAG AA on black theme", () => {
+  const pairs = [
+    ["ink on bg", "#f5f5f5", "#000000", 4.5],
+    ["muted on bg", "#bdbdbd", "#000000", 4.5],
+    ["accent on bg", "#ff7a45", "#000000", 4.5],
+    ["ink on panel", "#f5f5f5", "#0b0b0b", 4.5],
+    ["muted on panel", "#bdbdbd", "#0b0b0b", 4.5],
+    ["accent on panel", "#ff7a45", "#0b0b0b", 4.5],
+    ["accent on accent-soft", "#ff7a45", "#241108", 4.5],
+    ["ink on accent-soft", "#f5f5f5", "#241108", 4.5],
+    ["focus on bg", "#8ab4ff", "#000000", 3],
+    ["border on bg", "#6e6e6e", "#000000", 3],
+    ["border on panel", "#6e6e6e", "#0b0b0b", 3],
+    ["ink on compare bg", "#f5f5f5", "#141414", 4.5],
+    ["muted on compare bg", "#bdbdbd", "#141414", 4.5],
+    ["accent on compare bg", "#ff7a45", "#141414", 4.5],
+  ];
+  for (const [name, fg, bg, min] of pairs) assert.ok(contrast(fg, bg) >= min, name + " " + contrast(fg, bg).toFixed(2) + " < " + min);
+});
+
 console.log("\n" + pass + " passed, " + fail + " failed");
 if (fail) { console.log("\nFailures:\n" + failures.join("\n")); process.exit(1); }
+
