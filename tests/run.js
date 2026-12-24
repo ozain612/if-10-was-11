@@ -322,5 +322,61 @@ test("style.css palette and all text/background and border pairs meet WCAG AA", 
   }
 });
 
+group("Section 12: display bugs");
+test("subscript is presentational only, never in decimal text", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert.doesNotMatch(html, /<sub>11<\/sub>/, "literal <sub>11</sub> must not be in the DOM");
+  assert.doesNotMatch(html, /\u2081\u2081/, "subscript characters must not be in page text");
+  const css = fs.readFileSync(path.join(__dirname, "..", "style.css"), "utf8");
+  assert.match(css, /\[data-mode="base11"\]\s+\.num:not\(\[data-revealed="true"\]\)::after/, "base-11 subscript rule missing");
+  assert.match(css, /content:\s*"\u2081\u2081"/, "presentational subscript missing");
+});
+test("no displayed number has more than 8 fractional digits", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const displayed = [...html.matchAll(/data-dec-display="([^"]+)"/g)].map(m => m[1])
+    .concat([...html.matchAll(/<code[^>]*>([^<]+)<\/code>/g)].map(m => m[1]))
+    .concat([...html.matchAll(/<p[^>]*>([^<]+)<\/p>/g)].map(m => m[1]));
+  const bad = [];
+  for (const text of displayed) {
+    for (const m of text.replace(/,/g, "").matchAll(/\d+\.(\d+)/g)) {
+      if (m[1].length > 8) bad.push(m[0] + " in " + text.slice(0, 60));
+    }
+  }
+  assert.deepEqual(bad, [], "numbers with >8 fractional digits: " + bad.join("; "));
+  const script = fs.readFileSync(path.join(__dirname, "..", "script.js"), "utf8");
+  assert.match(script, /formatDecimal\(value,\s*8\)/, "converter decimal display must cap at 8 digits");
+});
+test("repeating values truncate with ellipsis in both systems", () => {
+  const data = require("../data.js");
+  assert.equal(data.values.tenth.b11, "0.11111111\u2026");
+  assert.equal(data.values.eleventh.b11, "0.1");
+  assert.equal(data.values.third.b11, "0.37373737\u2026");
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert.match(html, /data-dec-display="0\.09090909\u2026"/, "one eleventh decimal must repeat with ellipsis");
+  assert.match(html, /data-dec-display="0\.33333333\u2026"/, "one third decimal must repeat with ellipsis");
+  assert.match(html, /data-dec-display="0\.1"/, "one tenth decimal must end");
+});
+test("G scientific notation card labels mantissa and base-11 exponent", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert.match(html, /data-b11="1\.80517090"/, "base-11 mantissa must be 1.80517090");
+  assert.match(html, /<sup>\u2212<span class="b11-static"[^>]*><span class="value">v<\/span>/, "base-11 exponent must be −v");
+  assert.match(html, /\(decimal mantissa; base-eleven exponent\)/, "decimal mode needs explicit label");
+  assert.match(html, /\(base-eleven mantissa and exponent\)/, "base-11 mode needs explicit label");
+});
+test("HTML number slots match data.js without mixing bases", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const data = require("../data.js");
+  const byDec = new Map(Object.values(data.values).map(v => [v.dec, v]));
+  for (const m of html.matchAll(/data-dec="([^"]+)" data-b11="([^"]+)" data-dec-display="([^"]+)"/g)) {
+    const [, dec, b11, decDisplay] = m;
+    if (!byDec.has(dec)) continue;
+    const v = byDec.get(dec);
+    assert.equal(b11, v.b11, "base-11 slot mismatch for " + dec);
+    assert.ok(/^[0-9v.−\u2026]+$/.test(b11), "decimal digits leaked into base-11 slot: " + b11);
+    assert.ok(/^[0-9.,\u2212\u2026 ×⁻¹¹]+$/.test(decDisplay), "base-11 digits leaked into decimal slot: " + decDisplay);
+    if (!/×/.test(decDisplay)) assert.equal(decDisplay.split(".")[1] ? decDisplay.split(".")[1].replace(/\u2026/, "").length <= 8 : true, true, ">8 frac digits in " + decDisplay);
+  }
+});
+
 console.log("\n" + pass + " passed, " + fail + " failed");
 if (fail) { console.log("\nFailures:\n" + failures.join("\n")); process.exit(1); }

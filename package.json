@@ -4,7 +4,7 @@
   "private": true,
   "description": "A playful page about base 11.",
   "scripts": {
-    "test": "node tests/run.js",
+    "test": "node tests/run.js && node tools/contrast-audit.js && node tools/display-audit.js",
     "generate": "node tools/generate-data.js"
   },
   "license": "MIT"

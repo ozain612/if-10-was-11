@@ -4,22 +4,30 @@ const c = require("../core.js");
 const data = require("../data.js");
 
 function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); }
+function decDisplayFor(v) {
+  const r = v.ratio ? c.rat(BigInt(v.ratio[0]), BigInt(v.ratio[1])) : c.parseDecimalString(v.dec);
+  const exact = c.formatDecimal(r, 8);
+  const frac = (v.dec.split(".")[1] || "").length;
+  return exact + (c.decimalRepeats(r) || (v.approx && frac > 8) ? "\u2026" : "");
+}
 function num(dec, b11, display) {
   const attrs = 'class="num" type="button" data-dec="' + esc(dec) + '" data-b11="' + esc(b11) + '" data-dec-display="' + esc(display || dec) + '"';
-  return '<button ' + attrs + '><span class="value">' + esc(display || dec) + '</span><sub>11</sub></button>';
+  return '<button ' + attrs + '><span class="value">' + esc(display || dec) + '</span></button>';
 }
 function numKey(key, display) {
   const v = data.values[key];
-  let attrs = 'class="num" type="button" data-dec="' + esc(v.dec) + '" data-b11="' + esc(v.b11) + '" data-dec-display="' + esc(display || v.dec) + '"';
+  const con = data.constants.find(function (x) { return x.key === key; });
+  const shown = display || (con && con.displayDec) || decDisplayFor(v);
+  let attrs = 'class="num" type="button" data-dec="' + esc(v.dec) + '" data-b11="' + esc(v.b11) + '" data-dec-display="' + esc(shown) + '"';
   if (v.approx) attrs += ' data-approx="true"';
   if (v.ratio) attrs += ' data-ratio="' + esc(v.ratio.join("/")) + '"';
   if (v.repeating) attrs += ' data-repeating="true" data-note="These digits repeat forever."';
-  return '<button ' + attrs + '><span class="value">' + esc(display || v.dec) + '</span><sub>11</sub></button>';
+  return '<button ' + attrs + '><span class="value">' + esc(shown) + '</span></button>';
 }
 function plainNum(dec) { return num(dec, c.intToBase11(BigInt(dec)), String(dec)); }
 function staticB11(dec) {
   const b11 = c.intToBase11(BigInt(dec));
-  return '<span class="b11-static" data-dec="' + dec + '" data-b11="' + b11 + '"><span class="value">' + b11 + '</span><sub>11</sub></span>';
+  return '<span class="b11-static" data-dec="' + dec + '" data-b11="' + b11 + '"><span class="value">' + b11 + '</span></span>';
 }
 function approx() { return '<span class="approx-mark" aria-hidden="true">\u2248</span>'; }
 
@@ -39,14 +47,14 @@ const equations = data.equations.map(function (eq) {
         <p class="equation-main">${parts}</p>
         <div class="equation-compare">
           <div><span class="tag">Decimal</span><code>${esc(eq.compareDec)}</code></div>
-          <div><span class="tag">Base 11</span><code class="b11-static">${esc(eq.compareB11)}<sub>11</sub></code></div>
+          <div><span class="tag">Base 11</span><code class="b11-static">${esc(eq.compareB11)}</code></div>
         </div>
         <p class="card-note">${esc(eq.note)}</p>
       </article>`;
 }).join("\n");
 
 const constants = data.constants.map(function (con) {
-  const display = con.displayDec || data.values[con.key].dec;
+  const display = con.displayDec || decDisplayFor(data.values[con.key]);
   return `      <article class="card constant-card">
         <div class="symbol">${esc(con.symbol)}</div>
         <div class="constant-value">${con.approx ? approx() : ""}${numKey(con.key, display)}</div>
@@ -157,7 +165,7 @@ ${constants}
       <div class="card-grid">
         <article class="card fact-card">
           <h3>Scientific notation uses powers of eleven</h3>
-          <p>Newton's constant is ${esc(data.constants.find(function (x) { return x.id === "G"; }).displayDec)}. Written in base eleven it is about ${approx()}${numKey("gMantissa", "1.73114153")}<sub>11</sub> \u00d7 11<sup>\u2212${staticB11(10)}</sup>.</p>
+          <p>Newton's constant is ${approx()}${esc(data.constants.find(function (x) { return x.id === "G"; }).displayDec)}. Written in base eleven it is about ${approx()}${numKey("gMantissa", "1.73114153")} \u00d7 11<sup>\u2212${staticB11(10)}</sup><span class="mode-dec"> (decimal mantissa; base-eleven exponent)</span><span class="mode-b11"> (base-eleven mantissa and exponent)</span>.</p>
           <p class="card-note">The exponent counts factors of eleven, not ten. It is written \u2212${c.TEN_SYMBOL} because the exponent itself uses base-eleven digits.</p>
         </article>
         <article class="card fact-card">
@@ -177,7 +185,7 @@ ${constants}
         <div class="card tool-card">
           <label for="conv-dec">Decimal</label>
           <input id="conv-dec" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="10">
-          <p class="tool-output">Base 11: <output><span id="conv-b11-value" class="b11-value">v</span><sub>11</sub></output></p>
+          <p class="tool-output">Base 11: <output><span id="conv-b11-value" class="b11-value">v</span></output></p>
         </div>
         <div class="card tool-card">
           <label for="conv-b11">Base 11</label>
@@ -199,7 +207,7 @@ ${constants}
           <button type="button" data-key="clear" class="key-wide">Clear</button>
           <button type="button" data-key="backspace" class="key-wide">Backspace</button>
         </div>
-        <p class="calc-result-line">= <span id="calc-approx" class="approx-mark" aria-hidden="true"></span><span id="calc-result" class="b11-static" data-dec="11" data-b11="10"><span class="value">10</span><sub>11</sub></span> <span id="calc-result-dec" class="calc-dec">(11 in decimal)</span></p>
+        <p class="calc-result-line">= <span id="calc-approx" class="approx-mark" aria-hidden="true"></span><span id="calc-result" class="b11-static" data-dec="11" data-b11="10"><span class="value">10</span></span> <span id="calc-result-dec" class="calc-dec">(11 in decimal)</span></p>
         <p id="calc-error" class="error" role="alert" aria-live="polite"></p>
       </div>
     </section>

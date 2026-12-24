@@ -148,10 +148,24 @@ h2 { font-size: clamp(1.8rem, 4vw, 2.7rem); line-height: 1.1; letter-spacing: -.
   cursor: pointer;
 }
 .num:hover { border-color: var(--base11); }
-.num sub { display: none; font-size: .58em; color: var(--base11); line-height: 1; }
-[data-mode="base11"] .num, .b11-static { color: var(--base11); }
-[data-mode="base11"] .num sub, .b11-static sub { display: inline; }
+.b11-static, .b11-value { color: var(--base11); }
+[data-mode="base11"] .num, [data-mode="decimal"] .num[data-revealed="true"] { color: var(--base11); }
+[data-mode="base11"] .num[data-revealed="true"] { color: var(--ink); }
+[data-mode="base11"] .num:not([data-revealed="true"])::after,
+[data-mode="decimal"] .num[data-revealed="true"]::after,
+.b11-static::after, .b11-value::after {
+  content: "₁₁";
+  font-size: .58em;
+  line-height: 1;
+  position: relative;
+  top: .22em;
+  color: var(--base11);
+}
 .num.revealed { background: color-mix(in srgb, var(--base11) 10%, var(--card)); border-color: var(--base11); }
+.tool-card input::placeholder, .calculator input::placeholder { color: var(--ink); opacity: 1; }
+.mode-b11 { display: none; }
+[data-mode="base11"] .mode-dec { display: none; }
+[data-mode="base11"] .mode-b11 { display: inline; }
 .num.swap .value { animation: flip .18s ease; }
 @keyframes flip { from { opacity: .2; transform: translateY(-.2em); } to { opacity: 1; transform: none; } }
 

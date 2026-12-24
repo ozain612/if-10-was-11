@@ -110,7 +110,7 @@
   const b11Output = document.getElementById("conv-b11-value");
   const convError = document.getElementById("conv-error");
 
-  function decimalText(value, repeats) { return core.formatDecimal(value, 12) + (repeats ? "\u2026" : ""); }
+  function decimalText(value, repeats) { return core.formatDecimal(value, 8) + (repeats ? "\u2026" : ""); }
   function updateConverter(source) {
     if (!convError) return;
     convError.textContent = "";
