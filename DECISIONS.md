@@ -28,5 +28,8 @@
 - Vercel connected the GitHub repo automatically during deployment; no separate `vercel git connect` command was needed.
 - Demo GIF skipped: no GIF encoder (`ffmpeg`) is installed. Screenshots were generated with Playwright instead and are in `docs/`.
 - Restyle: Montserrat is self-hosted as latin woff2 files in `fonts/` (weights 400/500/600/700 plus italic 400 only for the existing emphasis text). Fonts were copied from the `@fontsource/montserrat` package as a one-time dev download, not a runtime dependency.
-- Background is pure black (`#000000`) in all modes; light theme and `prefers-color-scheme` switching were removed. UI/text colors were retuned to keep AA contrast on black and preserve the decimal-vs-base-11 distinction (accent color plus subscript, never color alone).
+- Light palette: `:root` defines only `--bg:#fff6e5`, `--card:#ffffff`, `--ink:#2b2255`, `--base11:#c4146f`, `--blue:#0b63c9`, `--orange:#b84a00`, `--green:#0a7a4a`, `--white:#ffffff`; other CSS colors are `var()` references or `color-mix()` tints/transparency derived from them. `color-scheme: light`, meta `theme-color` `#fff6e5`; dark theme and `prefers-color-scheme` blocks removed.
+- Cards, calculator body, table headers and switch track are white with 2–3px accent borders because cream and white alone do not separate; section accents rotate blue (counting, tables, calculator), orange (equations), green (constants, facts), raspberry (converter), and five sections share four accents.
+- Keypad keys are filled accents with white text: digit keys blue/green rotation, `v` and `=` raspberry, operators orange, Clear/Backspace deep purple; all white-on-accent pairs exceed 4.5:1, so no accent darkening was needed.
+- Decimal vs base-11 distinction remains both color (ink vs raspberry) and subscript `11`, never color alone.
 - The two most-used Montserrat weights are preloaded (400 and 700). Tabular numerals are enabled globally for aligned number grids and calculator output.

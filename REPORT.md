@@ -144,3 +144,10 @@ pm test now passes 49/49, and Playwright browser checks passed at 375px/1280px w
 - Added/updated contrast test to print a ratio table and verify required palette text/background pairs meet WCAG AA (4.5:1 normal, 3:1 large/UI).
 - Verified: 
 pm test 49/49 pass; Playwright checks passed at 375px/1280px with no horizontal overflow.
+## Light playful palette (2026-12-24)
+
+- Replaced the dark palette with the cream/white/deep-purple/raspberry/blue/orange/green light palette as exact CSS custom properties on `:root`; switched to `color-scheme: light` and `<meta name="theme-color" content="#fff6e5">`.
+- Cards, calculator body, table headers and switch track use white with 2–3px accent borders; section headings/borders/highlights rotate through the accents; keypad keys use distinct filled accent colors with white text; rounder shapes, pill buttons/switch, 44px+ targets and a reduced-motion-aware press bounce.
+- Regenerated `index.html`, `favicon.svg` and `og.png` in the new palette.
+- Updated `tests/run.js`: verifies no hardcoded colors outside `:root`, exact palette values, and parses `style.css` to print and check every text/background and UI-border contrast ratio against WCAG AA. No darkening needed; lowest text ratio is 4.87:1 and lowest UI-border ratio is 3.46:1.
+- Verified: `node tests/run.js` 50 passed, 0 failed; Playwright browser checks passed at 375px and 1280px.

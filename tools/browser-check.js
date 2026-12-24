@@ -76,14 +76,20 @@ function ratio(a, b) {
   assert.ok(ratio(light.ink, light.bg) >= 4.5, "light ink contrast " + ratio(light.ink, light.bg));
   assert.ok(ratio(light.accent, light.bg) >= 4.5, "light accent contrast " + ratio(light.accent, light.bg));
 
-  await page.emulateMedia({ colorScheme: "dark" });
-  const dark = await page.evaluate(function () {
-    const b = getComputedStyle(document.body);
-    const n = getComputedStyle(document.querySelector(".b11-value"));
-    return { bg: b.backgroundColor, ink: b.color, accent: n.color };
+  const theme = await page.evaluate(function () {
+    return {
+      scheme: getComputedStyle(document.documentElement).colorScheme,
+      meta: document.querySelector('meta[name="theme-color"]').content,
+      digit: getComputedStyle(document.querySelector('.keypad button[data-key="7"]')).backgroundColor,
+      vKey: getComputedStyle(document.querySelector('.keypad button[data-key="v"]')).backgroundColor,
+      operator: getComputedStyle(document.querySelector('.keypad button[data-key="+"]')).backgroundColor,
+    };
   });
-  assert.ok(ratio(dark.ink, dark.bg) >= 4.5, "dark ink contrast " + ratio(dark.ink, dark.bg));
-  assert.ok(ratio(dark.accent, dark.bg) >= 4.5, "dark accent contrast " + ratio(dark.accent, dark.bg));
+  assert.equal(theme.scheme, "light", "color-scheme should be light");
+  assert.equal(theme.meta, "#fff6e5", "theme-color should be cream");
+  assert.notEqual(theme.digit, theme.vKey, "digit and v keys must differ");
+  assert.notEqual(theme.digit, theme.operator, "digit and operator keys must differ");
+  assert.notEqual(theme.vKey, theme.operator, "v and operator keys must differ");
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.locator("#mode-switch").click();

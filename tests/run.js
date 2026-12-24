@@ -186,88 +186,139 @@ test("site files reference no external fonts/scripts/images", () => {
   }
 });
 
-group("Section 11: contrast on black");
-function hexLum(hex) {
-  const h = hex.replace("#", "").trim();
+group("Section 11: palette and WCAG AA contrast");
+function hexToRgb(hex) {
+  const h = hex.replace("#", "");
   const full = h.length === 3 ? h.split("").map(function (c) { return c + c; }).join("") : h;
-  const c = [0, 2, 4].map(function (i) { return parseInt(full.slice(i, i + 2), 16) / 255; }).map(function (v) { return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  return [0, 2, 4].map(function (i) { return parseInt(full.slice(i, i + 2), 16) / 255; });
+}
+function rgbToHex(rgb) {
+  return "#" + rgb.map(function (v) { return Math.round(v * 255).toString(16).padStart(2, "0"); }).join("");
+}
+function mixRgb(a, b, p) {
+  return [0, 1, 2].map(function (i) { return a[i] * p + b[i] * (1 - p); });
+}
+function hexLum(hex) {
+  const c = hexToRgb(hex).map(function (v) { return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 }
 function contrast(a, b) {
   const x = hexLum(a), y = hexLum(b);
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
-test("style.css palette and text/background contrast meet WCAG AA", () => {
+test("no hardcoded colors outside :root", () => {
+  const css = fs.readFileSync(path.join(__dirname, "..", "style.css"), "utf8");
+  const rootMatch = css.match(/:root\s*\{([\s\S]*?)\}/);
+  assert.ok(rootMatch, "root block missing");
+  const stripped = css.replace(rootMatch[0], "");
+  assert.doesNotMatch(stripped, /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/, "style.css has hardcoded colors outside :root");
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const htmlColors = [...html.matchAll(/(?<!&)#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/g)].map(function (m) { return m[0]; });
+  assert.deepEqual(htmlColors, ["#fff6e5"], "index.html has unexpected colors");
+  assert.match(html, /<meta name="theme-color" content="#fff6e5">/, "theme-color must be cream");
+  assert.doesNotMatch(css, /prefers-color-scheme/, "leftover prefers-color-scheme block");
+  assert.match(css, /color-scheme:\s*light/, "color-scheme must be light");
+});
+test("style.css palette and all text/background and border pairs meet WCAG AA", () => {
   const css = fs.readFileSync(path.join(__dirname, "..", "style.css"), "utf8");
   const vars = {};
   const root = css.match(/:root\s*\{([\s\S]*?)\}/);
-  assert.ok(root, "root block missing");
-  for (const m of root[1].matchAll(/--([a-z0-9-]+):\s*(#[0-9a-fA-F]{3,8})/g)) vars[m[1]] = m[2].toLowerCase();
-  const required = ["black", "prussian-blue", "orange", "alabaster-grey", "white"];
-  for (const name of required) assert.ok(vars[name], "missing variable " + name);
-  assert.equal(vars["black"], "#000000");
-  assert.equal(vars["prussian-blue"], "#14213d");
-  assert.equal(vars["orange"], "#fca311");
-  assert.equal(vars["alabaster-grey"], "#e5e5e5");
-  assert.equal(vars["white"], "#ffffff");
+  for (const m of root[1].matchAll(/--([a-z0-9-]+):\s*([^;]+);/g)) vars[m[1]] = m[2].trim();
+  const exact = {
+    bg: "#fff6e5", card: "#ffffff", ink: "#2b2255", base11: "#c4146f",
+    blue: "#0b63c9", orange: "#b84a00", green: "#0a7a4a", white: "#ffffff",
+  };
+  for (const [k, v] of Object.entries(exact)) assert.equal(vars[k], v, "wrong --" + k);
 
-  function resolve(value, prop) {
+  function resolve(value, base, section) {
     if (!value) return null;
     value = value.trim();
-    const varMatch = value.match(/^var\(--([a-z0-9-]+)\)$/);
-    if (varMatch) return vars[varMatch[1]] || null;
-    const hex = value.match(/^#[0-9a-fA-F]{3,8}$/);
-    if (hex) return hex[0].toLowerCase();
-    if (value === "transparent") return vars["black"];
+    if (value.startsWith("var(--")) {
+      const name = value.slice(6, -1);
+      return resolve(name === "section" ? section : vars[name], base, section);
+    }
+    if (value === "transparent") return base ? rgbToHex(base) : null;
+    if (/^#[0-9a-fA-F]{3,8}$/.test(value)) return value.toLowerCase();
+    const cm = value.match(/^color-mix\(\s*in srgb\s*,\s*var\(--([a-z0-9-]+)\)\s+(\d+(?:\.\d+)?)%\s*,\s*(var\(--[a-z0-9-]+\)|transparent)\s*\)$/);
+    if (cm) {
+      const p = Number(cm[2]) / 100;
+      const a = resolve("var(--" + cm[1] + ")", base, section);
+      const b = cm[3] === "transparent" ? base : resolve(cm[3], base, section);
+      if (!a || !b) return null;
+      return rgbToHex(mixRgb(hexToRgb(a), hexToRgb(b), p));
+    }
     return null;
   }
 
-  const pairs = [];
+  const sectionColors = {};
+  for (const m of css.matchAll(/(#[a-z0-9-]+)\s*\{\s*--section:\s*var\(--([a-z0-9-]+)\)/g)) sectionColors[m[1]] = exact[m[2]];
+
+  const checks = new Map();
+  function add(label, fg, bg, min) {
+    if (!fg || !bg) return;
+    const key = label + "|" + fg + "|" + bg + "|" + min;
+    checks.set(key, { label, fg, bg, min, ratio: contrast(fg, bg) });
+  }
+
+  const rolePairs = [
+    ["body text on cream", exact.ink, exact.bg, 4.5],
+    ["body text on card", exact.ink, exact.card, 4.5],
+    ["base-11 on cream", exact.base11, exact.bg, 4.5],
+    ["base-11 on card", exact.base11, exact.card, 4.5],
+    ["white on base-11 filled", exact.white, exact.base11, 4.5],
+    ["white on blue filled", exact.white, exact.blue, 4.5],
+    ["white on orange filled", exact.white, exact.orange, 4.5],
+    ["white on green filled", exact.white, exact.green, 4.5],
+    ["white on ink filled", exact.white, exact.ink, 4.5],
+    ["blue section heading/border on cream", exact.blue, exact.bg, 4.5],
+    ["orange section heading/border on cream", exact.orange, exact.bg, 4.5],
+    ["green section heading/border on cream", exact.green, exact.bg, 4.5],
+    ["base-11 section heading/border on cream", exact.base11, exact.bg, 4.5],
+    ["blue card border on cream", exact.blue, exact.bg, 3],
+    ["orange card border on cream", exact.orange, exact.bg, 3],
+    ["green card border on cream", exact.green, exact.bg, 3],
+    ["base-11 card border on cream", exact.base11, exact.bg, 3],
+  ];
+  for (const [label, fg, bg, min] of rolePairs) add(label, fg, bg, min);
+
   const ruleRe = /([^{}]+)\{([^{}]+)\}/g;
   let m;
   while ((m = ruleRe.exec(css))) {
     const selector = m[1].trim();
     if (selector.startsWith("@")) continue;
-    const body = m[2];
-    const color = (body.match(/(?:^|;)\s*color:\s*([^;]+)/m) || [])[1];
-    const bg = (body.match(/(?:^|;)\s*background(?:-color)?:\s*([^;]+)/m) || [])[1];
-    const fg = resolve(color);
-    const bgc = resolve(bg);
-    if (fg && bgc) {
-      const isLarge = /h1|h2|h3|brand-mark|symbol|callout strong|calc-result-line|equation-main|constant-value/.test(selector);
-      const isUI = /border|switch-track|keypad button|\.num|input|badge/.test(selector) && !/color:\s*var/.test("color:" + (color || ""));
-      pairs.push({ selector, fg, bg: bgc, min: isLarge ? 3 : 4.5, kind: isLarge ? "large/UI text" : "normal text" });
+    const decls = {};
+    for (const d of m[2].matchAll(/(?:^|;)\s*([a-z-]+)\s*:\s*([^;]+)/g)) decls[d[1]] = d[2].trim();
+    const id = (selector.match(/#[a-z0-9-]+/) || [])[0];
+    const section = sectionColors[id] || null;
+    const bgDecl = decls.background || decls["background-color"];
+    const declaredBg = resolve(bgDecl, exact.bg, section);
+    const opaqueBg = declaredBg && !/transparent|color-mix/.test(bgDecl || "");
+    const ownBg = declaredBg || exact.bg;
+    const isLarge = /h1|h2|h3|brand-mark|symbol|callout strong|calc-result-line|equation-main|constant-value/.test(selector);
+    if (decls.color) {
+      const fg = resolve(decls.color, ownBg, section);
+      if (fg) {
+        for (const [label, bg] of opaqueBg ? [["own background", declaredBg]] : [["page cream", exact.bg], ["card white", exact.card]]) {
+          if (bg) add(selector + " text on " + label, fg, bg, isLarge ? 3 : 4.5);
+        }
+      }
+    }
+    const borderDecl = decls["border-color"] || decls.border || decls["border-bottom"] || decls.outline;
+    if (borderDecl) {
+      const borderToken = borderDecl.split(/\s+/).find(function (tok) { return resolve(tok, exact.bg, section); });
+      const bc = borderToken && resolve(borderToken, exact.bg, section);
+      if (bc) {
+        for (const [label, bg] of [["page cream", exact.bg], ["card white", exact.card]]) {
+          add(selector + " border on " + label, bc, bg, 3);
+        }
+      }
     }
   }
 
-  // explicit required role pairs from palette mapping
-  const requiredPairs = [
-    ["body text on black", vars["alabaster-grey"], vars["black"], 4.5],
-    ["heading/important on black", vars["white"], vars["black"], 3],
-    ["base-11/orange on black", vars["orange"], vars["black"], 4.5],
-    ["body text on prussian blue", vars["alabaster-grey"], vars["prussian-blue"], 4.5],
-    ["heading on prussian blue", vars["white"], vars["prussian-blue"], 3],
-    ["orange on prussian blue", vars["orange"], vars["prussian-blue"], 4.5],
-    ["black on orange (primary button/badge)", vars["black"], vars["orange"], 4.5],
-    ["orange control border on black", vars["orange"], vars["black"], 3],
-    ["alabaster control border on black", vars["alabaster-grey"], vars["black"], 3],
-  ];
-
   console.log("  contrast ratio table:");
-  const seen = new Set();
-  for (const [name, fg, bg, min] of requiredPairs) {
-    const ratio = contrast(fg, bg);
-    console.log("  - " + name + ": " + ratio.toFixed(2) + ":1 (min " + min + ":1)");
-    assert.ok(ratio >= min, name + " " + ratio.toFixed(2) + " < " + min);
-    seen.add(name);
-  }
-  for (const p of pairs) {
-    const key = p.selector + "|" + p.fg + "|" + p.bg;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    const ratio = contrast(p.fg, p.bg);
-    console.log("  - " + p.selector + " [" + p.kind + "]: " + ratio.toFixed(2) + ":1 (min " + p.min + ":1)");
-    assert.ok(ratio >= p.min, p.selector + " " + ratio.toFixed(2) + " < " + p.min);
+  for (const c of [...checks.values()].sort(function (a, b) { return a.ratio - b.ratio; })) {
+    console.log("  - " + c.label + ": " + c.ratio.toFixed(2) + ":1 (min " + c.min + ":1)");
+    assert.ok(c.ratio >= c.min, c.label + " " + c.ratio.toFixed(2) + ":1 < " + c.min + ":1");
   }
 });
 

@@ -1,7 +1,7 @@
 ﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#000000"/>
-  <rect x="1.5" y="1.5" width="61" height="61" rx="12.5" fill="none" stroke="#e5e5e5"/>
-  <text x="8" y="38" font-family="Montserrat, system-ui, sans-serif" font-size="27" font-weight="700" fill="#ffffff">10</text>
-  <path d="M34 29h16m-5-5 5 5-5 5" fill="none" stroke="#fca311" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="27" y="57" font-family="Montserrat, system-ui, sans-serif" font-size="20" font-weight="700" fill="#fca311">v</text>
+  <rect width="64" height="64" rx="16" fill="#fff6e5"/>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#ffffff" stroke="#c4146f" stroke-width="3"/>
+  <text x="8" y="38" font-family="Montserrat, system-ui, sans-serif" font-size="27" font-weight="700" fill="#2b2255">10</text>
+  <path d="M34 29h16m-5-5 5 5-5 5" fill="none" stroke="#0b63c9" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="26" y="57" font-family="Montserrat, system-ui, sans-serif" font-size="20" font-weight="700" fill="#c4146f">v</text>
 </svg>
